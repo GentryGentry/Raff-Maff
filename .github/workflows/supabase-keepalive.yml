@@ -25,11 +25,16 @@ jobs:
             echo "::error::Secrets SUPABASE_URL och/eller SUPABASE_ANON_KEY saknas."
             exit 1
           fi
+          # Gamla anon-nycklar är JWT (börjar med eyJ) och skickas även som Bearer.
+          # Nya publishable-nycklar (sb_publishable_...) är inga JWT och skickas bara som apikey.
+          args=(-H "apikey: ${SUPABASE_ANON_KEY}")
+          case "${SUPABASE_ANON_KEY}" in
+            eyJ*) args+=(-H "Authorization: Bearer ${SUPABASE_ANON_KEY}") ;;
+          esac
           status=$(curl --fail --silent --show-error --max-time 30 \
             --output response.json --write-out "%{http_code}" \
             "${SUPABASE_URL%/}/rest/v1/keepalive?select=id&limit=1" \
-            -H "apikey: ${SUPABASE_ANON_KEY}" \
-            -H "Authorization: Bearer ${SUPABASE_ANON_KEY}")
+            "${args[@]}")
           echo "HTTP ${status}"
           if [ "${status}" != "200" ]; then
             echo "::error::Väntade HTTP 200 men fick ${status}."
