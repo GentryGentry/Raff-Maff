@@ -1,0 +1,42 @@
+name: Supabase keepalive
+
+# Gör en riktig läsfråga mot databasen varje dag så att Supabase (gratisplanen) inte pausas av inaktivitet.
+# Använder ENDAST anon-nyckeln (aldrig service_role). Värdena kommer från GitHub Secrets.
+on:
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  keepalive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Läs från Supabase (anon-nyckel)
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "${SUPABASE_URL:-}" ] || [ -z "${SUPABASE_ANON_KEY:-}" ]; then
+            echo "::error::Secrets SUPABASE_URL och/eller SUPABASE_ANON_KEY saknas."
+            exit 1
+          fi
+          status=$(curl --fail --silent --show-error --max-time 30 \
+            --output response.json --write-out "%{http_code}" \
+            "${SUPABASE_URL%/}/rest/v1/keepalive?select=id&limit=1" \
+            -H "apikey: ${SUPABASE_ANON_KEY}" \
+            -H "Authorization: Bearer ${SUPABASE_ANON_KEY}")
+          echo "HTTP ${status}"
+          if [ "${status}" != "200" ]; then
+            echo "::error::Väntade HTTP 200 men fick ${status}."
+            exit 1
+          fi
+          if ! grep -q '"id"' response.json; then
+            echo "::error::Svaret innehöll ingen rad. Har du kört 0003_keepalive.sql?"
+            exit 1
+          fi
+          echo "OK: databasen svarade med en rad."

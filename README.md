@@ -30,6 +30,7 @@ kommer ihåg dig. Databasen (Supabase) används bara för att spara dina framste
 
 1. Skapa ett projekt på supabase.com.
 2. I SQL-editorn: kör `supabase/migrations/0001_init.sql`, sedan `supabase/migrations/0002_single_user.sql`, sedan
+   `supabase/migrations/0003_keepalive.sql` (se "Håll Supabase vaken" nedan), sedan
    `supabase/seed.sql` (innehåll: världar, lektioner, uppgiftsmallar, märken). Seed kan återskapas med
    `npm run db:seed -- --sql`, eller köras direkt med `npm run db:seed` när env-variablerna nedan är satta.
 3. Du behöver **inte** aktivera någon inloggning i Supabase.
@@ -149,3 +150,10 @@ public/sw.js          Service worker
 ## Licens
 
 Privat projekt.
+
+## Håll Supabase vaken (gratisplan)
+Gratisprojekt pausas efter ca 7 dagars inaktivitet. `.github/workflows/supabase-keepalive.yml` läser en rad ur tabellen
+`keepalive` varje dag (kl. 05:17 UTC) med anon-nyckeln. Kör `supabase/migrations/0003_keepalive.sql` i SQL-editorn och lägg
+in GitHub-secrets `SUPABASE_URL` (Project URL, utan `/rest/v1/`) och `SUPABASE_ANON_KEY` (anon/public-nyckeln, aldrig
+service_role). GitHub stänger av schemalagda workflows efter 60 dagar utan aktivitet i repot; öppna Actions-fliken och
+slå på workflowen igen om det händer.
